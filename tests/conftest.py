@@ -34,8 +34,12 @@ def _english_reports_only(monkeypatch: pytest.MonkeyPatch) -> None:
 
     Production defaults to a Russian sibling file. The suite opts out unless a
     test sets ``STRIX_REPORT_LANG`` itself after this fixture.
+
+    Patch ``translation_language`` instead of setting ``STRIX_REPORT_LANG`` in
+    the environment so ``persist_current()`` tests do not pick up a synthetic
+    env var.
     """
-    monkeypatch.setenv("STRIX_REPORT_LANG", "off")
+    monkeypatch.setattr("strix.report.translate.translation_language", lambda: None)
 
 
 @pytest.fixture(autouse=True)
