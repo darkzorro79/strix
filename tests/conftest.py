@@ -2,9 +2,20 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from strix.interface.tui import approval_history
+from strix.report import translate as report_translate
+
+_real_translation_language = report_translate.translation_language
+
+
+def _suite_translation_language() -> str | None:
+    if os.environ.get("STRIX_REPORT_LANG") is not None:
+        return _real_translation_language()
+    return None
 
 
 @pytest.fixture(autouse=True)
@@ -35,11 +46,11 @@ def _english_reports_only(monkeypatch: pytest.MonkeyPatch) -> None:
     Production defaults to a Russian sibling file. The suite opts out unless a
     test sets ``STRIX_REPORT_LANG`` itself after this fixture.
 
-    Patch ``translation_language`` instead of setting ``STRIX_REPORT_LANG`` in
-    the environment so ``persist_current()`` tests do not pick up a synthetic
-    env var.
+    Patch ``translation_language`` so the default config does not write ``*.ru.md``
+    or call the model, but tests that set ``STRIX_REPORT_LANG`` still use the real
+    resolver.
     """
-    monkeypatch.setattr("strix.report.translate.translation_language", lambda: None)
+    monkeypatch.setattr(report_translate, "translation_language", _suite_translation_language)
 
 
 @pytest.fixture(autouse=True)
