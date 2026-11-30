@@ -62,7 +62,7 @@ def translation_language() -> str | None:
     if raw is None:
         from strix.config import load_settings
 
-        raw = load_settings().report.lang
+        raw = load_settings().report.translate_to
     lang = raw.strip().lower()
     if lang in _OFF:
         return None

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from strix.config.settings import ReportSettings
 from strix.report.translate import (
     _source_digest,
     _translation_digest_path,
@@ -22,6 +23,15 @@ def _counting_translate(calls: list[str], text: str = "# Translated\n\nDone.\n")
         return text
 
     return _fake
+
+
+def test_report_language_ignores_the_system_locale(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LANG", "ru_RU.UTF-8")
+    monkeypatch.delenv("STRIX_REPORT_LANG", raising=False)
+    assert ReportSettings().translate_to == "ru"
+
+    monkeypatch.setenv("STRIX_REPORT_LANG", "off")
+    assert ReportSettings().translate_to == "off"
 
 
 def test_skips_translation_after_futures_executors_shut_down(
