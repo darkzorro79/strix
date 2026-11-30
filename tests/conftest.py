@@ -6,8 +6,10 @@ import os
 
 import pytest
 
+from strix.config import loader as config_loader
 from strix.interface.tui import approval_history
 from strix.report import translate as report_translate
+
 
 _real_translation_language = report_translate.translation_language
 
@@ -40,15 +42,28 @@ def _isolate_mcp_config(
 
 
 @pytest.fixture(autouse=True)
+def _isolate_cli_config(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Keep the suite away from the developer's real ``~/.strix/cli-config.json``.
+
+    ``persist_current()`` copies every set settings variable into that file, so a
+    test that reaches it would otherwise leave its values in the real config.
+    """
+    missing = tmp_path_factory.mktemp("cli-config-isolation") / "cli-config.json"
+    monkeypatch.setattr(config_loader, "_DEFAULT_PATH", missing)
+    monkeypatch.setattr(config_loader, "_override", None)
+    monkeypatch.setattr(config_loader, "_cached", None)
+
+
+@pytest.fixture(autouse=True)
 def _english_reports_only(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep report tests from calling the configured model for a translation.
 
     Production defaults to a Russian sibling file. The suite opts out unless a
-    test sets ``STRIX_REPORT_LANG`` itself after this fixture.
-
-    Patch ``translation_language`` so the default config does not write ``*.ru.md``
-    or call the model, but tests that set ``STRIX_REPORT_LANG`` still use the real
-    resolver.
+    test sets ``STRIX_REPORT_LANG`` itself. The opt-out patches the resolver
+    instead of setting the variable because ``persist_current()`` copies set
+    variables into the config file.
     """
     monkeypatch.setattr(report_translate, "translation_language", _suite_translation_language)
 
